@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programme muscu gym80</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1d1d1b;--mu:#6b6a65;--bd:#e2e0da;--ac:#8a1c2b;--acbg:#f6e7e9;--ok:#2f6b3f}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#212120;--tx:#f2f1ed;--mu:#a3a29b;--bd:#34332f;--ac:#e0707e;--acbg:#3a2226;--ok:#7fc38f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:96px}
+header{padding:20px 16px 8px;max-width:640px;margin:0 auto}
+h1{font-size:22px;font-weight:600;margin:0 0 4px}
+.sub{color:var(--mu);font-size:14px;margin:0}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 16px;border-bottom:1px solid var(--bd)}
+.tabs{display:flex;gap:8px;max-width:640px;margin:0 auto}
+.tab{flex:1;min-height:48px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-size:14px;line-height:1.2;padding:4px 6px;cursor:pointer}
+.tab b{display:block;font-weight:600;font-size:15px}
+.tab span{color:var(--mu);font-size:12px}
+.tab[aria-selected=true]{background:var(--ac);border-color:var(--ac);color:#fff}
+.tab[aria-selected=true] span{color:#fff;opacity:.85}
+main{max-width:640px;margin:0 auto;padding:12px 16px}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 12px;font-size:14px;color:var(--mu)}
+.meta button{font:inherit;font-size:13px;color:var(--tx);background:none;border:1px solid var(--bd);border-radius:8px;padding:6px 10px;min-height:36px;cursor:pointer}
+.ex{background:var(--card);border:1px solid var(--bd);border-radius:14px;margin:0 0 14px;overflow:hidden}
+.ex.done{border-color:var(--ok)}
+.pic{background:#d9d9d9;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:contain;display:block}
+.pic .ph{display:flex;flex-direction:column;align-items:center;gap:6px;color:#55544f;font-size:14px}
+.body{padding:12px 14px 14px}
+.top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.num{font-size:12px;color:var(--mu);margin:0}
+.name{font-size:18px;font-weight:600;margin:0;line-height:1.25}
+.chk{width:28px;height:28px;flex:none;accent-color:var(--ok);margin:2px 0 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tag{font-size:13px;padding:3px 9px;border-radius:99px;background:var(--acbg);color:var(--ac)}
+.tag.r{background:var(--bg);color:var(--mu)}
+.note{font-size:14px;color:var(--mu);margin:2px 0 10px}
+.sets{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.set{display:flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:10px;padding:2px 12px;background:var(--bg)}
+.set label{font-size:13px;color:var(--mu);white-space:nowrap;flex:1}
+.set input{width:62px;min-width:0;border:0;background:transparent;color:var(--tx);font:inherit;font-size:18px;font-weight:600;padding:8px 0;text-align:right;outline:none}
+.set input::placeholder{color:var(--bd)}
+.set em{font-style:normal;font-size:13px;color:var(--mu);width:30px}
+.set .x{color:var(--mu);margin:0 2px}
+.hist{font-size:13px;color:var(--mu);background:var(--bg);border-radius:8px;padding:6px 10px;margin:0 0 10px}
+.rest{margin-top:10px;width:100%;min-height:44px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-size:15px;border-radius:10px;cursor:pointer}
+#timer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:14px;z-index:9}
+#timer .t{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;min-width:90px;text-align:center}
+#timer button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;cursor:pointer}
+#timer.end{background:var(--ac);color:#fff}
+#timer .l{font-size:13px;color:var(--mu)}
+#timer.end .l{color:#fff}
+.foot{color:var(--mu);font-size:13px;padding:6px 0 0}
+</style>
+</head>
+<body>
+<header>
+<h1>Programme muscu gym80</h1>
+<p class="sub">Full body · 3 séances · 1h15 max</p>
+</header>
+<nav><div class="tabs" role="tablist" id="tabs"></div></nav>
+<main>
+<div class="meta"><span id="info"></span><button id="uncheck" type="button">Décocher la séance</button></div>
+<div id="list"></div>
+<p class="foot">Les poids restent enregistrés sur cet appareil. Pour les tractions assistées, note le poids d'assistance. Ordre de chaque séance : jambes lourdes, tirage, poussée, ischios, puis bras.</p>
+</main>
+<div id="timer"><span class="l" id="tl">Repos</span><span class="t" id="tt">0:00</span><button type="button" id="tp">Pause</button><button type="button" id="tx">Stop</button></div>
+<script>
+var P={
+a:{n:'Séance A',d:'Squat · rowing · pecs',ex:[
+{id:'pendulum',t:'Pendulum Squat',s:4,r:'6-8',rest:180,img:'pendulum',note:'Descends sous contrôle, pousse fort. Monte la charge quand tu fais 8 reps partout.'},
+{id:'powerrow',t:'Power Row Dual',s:4,r:'6-8',rest:180,img:'power_row',note:'Tire les coudes vers les hanches, poitrine collée au support.'},
+{id:'bench',t:'Bench Press Dual',s:3,r:'6-8',rest:180,img:'bench_press',note:'Bras indépendants : pousse les deux côtés à la même vitesse. Seul exercice de pecs de la séance.'},
+{id:'legcurl',t:'Lying Leg Curl',s:3,r:'8-10',rest:120,img:'leg_curl',note:'Contrôle la descente, ne décolle pas les hanches.'},
+{id:'curlpb',t:'Curl poulie basse (barre droite ou EZ)',s:3,r:'8-10',rest:120,img:'dual_pulley',note:'Descente en 2 secondes, coudes fixes.'},
+{id:'tricorde',t:'Triceps poulie corde',s:3,r:'8-10',rest:120,img:'cable_crossover',note:'Écarte la corde en bas, coudes collés.'}]},
+b:{n:'Séance B',d:'Presse · tractions · épaules',ex:[
+{id:'vleg',t:'Vertical Leg Press',s:4,r:'6-8',rest:180,img:'vertical_leg_press',note:'Pieds à mi-hauteur, descente contrôlée.'},
+{id:'chin',t:'Tractions assistées en supination',s:4,r:'5-8',rest:180,img:'chinning',note:'Paumes vers toi. Note le poids d\'assistance, vise le minimum. Objectif : 10 tractions strictes.'},
+{id:'shoulder',t:'Shoulder Press Dual (Pure Kraft)',s:3,r:'6-8',rest:180,img:'shoulder_press',note:'Coudes légèrement devant, ne cambre pas.'},
+{id:'booty',t:'Bootymizer (extension de hanche)',s:3,r:'8-10',rest:150,img:'bootymizer',note:'Pousse avec les fessiers et les ischios, contrôle le retour.'},
+{id:'curlez',t:'Curl barre EZ ou haltères',s:3,r:'8-10',rest:120,img:null,ph:'Barre EZ / haltères',note:'Si tu n\'as pas de barre EZ, fais-le à la poulie basse.'},
+{id:'tricoh',t:'Extension triceps au-dessus de la tête (poulie)',s:3,r:'10-12',rest:90,img:'duplex',note:'Coudes serrés, étire bien en bas.'}]},
+c:{n:'Séance C',d:'Hack · dips · latérales',ex:[
+{id:'hack',t:'Hack Squat',s:4,r:'6-8',rest:180,img:'hack',note:'Lourd, descente contrôlée.'},
+{id:'lowrow',t:'Low Row Dual, prise neutre',s:3,r:'6-8',rest:150,img:'low_row',note:'Tire les coudes vers les hanches, pause d\'une seconde en contraction.'},
+{id:'dip',t:'Triceps Dip Dual',s:3,r:'6-8',rest:180,img:'dip',note:'Lourd : amplitude complète, verrouille en haut.'},
+{id:'sleg',t:'Seated Leg Curl',s:3,r:'8-10',rest:120,img:'seated_leg_curl',note:'Serre bien le coussin sur les cuisses, retour contrôlé.'},
+{id:'curlinc',t:'Curl incliné haltères (ou curl poulie)',s:3,r:'8-10',rest:120,img:null,ph:'Haltères / banc incliné',note:'Étire le biceps en bas du mouvement.'},
+{id:'lat2',t:'Élévations latérales à la poulie',s:3,r:'12-15',rest:90,img:'duplex',note:'Monte jusqu\'à l\'horizontale, sans élan.'}]}
+};
+var cur='a',KEY='gym80:';
+function ld(k){try{return localStorage.getItem(KEY+k)||''}catch(e){return ''}}
+function sv(k,v){try{if(v===''||v===null)localStorage.removeItem(KEY+k);else localStorage.setItem(KEY+k,v)}catch(e){}}
+function fmt(s){return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2)}
+function renderTabs(){
+var h='';Object.keys(P).forEach(function(k){h+='<button type="button" role="tab" class="tab" data-k="'+k+'" aria-selected="'+(k===cur)+'"><b>'+P[k].n+'</b><span>'+P[k].d+'</span></button>'});
+document.getElementById('tabs').innerHTML=h}
+function render(){
+var se=P[cur],list=se.ex,h='',total=list.length,done=0;
+list.forEach(function(e,i){
+var okk='ok:'+cur+':'+e.id,c=ld(okk)==='1';if(c)done++;
+var pic=e.img?'<img src="img/'+e.img+'.jpg" alt="'+e.t+'" loading="lazy">':'<div class="ph"><svg width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M8 22v12M14 17v22M42 17v22M48 22v12M14 28h28"/></svg><span>'+e.ph+'</span></div>';
+var sets='';for(var j=1;j<=e.s;j++){sets+='<div class="set"><label for="'+e.id+'w'+j+'">Série '+j+'</label><input id="'+e.id+'w'+j+'" type="number" inputmode="decimal" step="0.5" min="0" placeholder="0" data-k="w:'+e.id+':'+j+'" value="'+(ld('w:'+e.id+':'+j)||ld(cur+':'+e.id+':'+j))+'" aria-label="Poids série '+j+' en kilos"><em>kg</em><span class="x">×</span><input id="'+e.id+'r'+j+'" type="number" inputmode="numeric" step="1" min="0" placeholder="0" data-k="r:'+e.id+':'+j+'" value="'+ld('r:'+e.id+':'+j)+'" aria-label="Répétitions série '+j+'"><em>reps</em></div>'}
+h+='<section class="ex'+(c?' done':'')+'"><div class="pic">'+pic+'</div><div class="body"><div class="top"><div><p class="num">Exercice '+(i+1)+' sur '+total+'</p><h2 class="name">'+e.t+'</h2></div><input class="chk" type="checkbox" data-ok="'+okk+'"'+(c?' checked':'')+' aria-label="Exercice terminé"></div><div class="tags"><span class="tag">'+e.s+' × '+e.r+' reps</span><span class="tag r">Repos '+fmt(e.rest)+'</span></div><p class="note">'+e.note+'</p>'+histHtml(e.id)+'<div class="sets">'+sets+'</div><button type="button" class="rest" data-rest="'+e.rest+'">Lancer le repos ('+fmt(e.rest)+')</button></div></section>'});
+document.getElementById('list').innerHTML=h;
+document.getElementById('info').textContent=se.n+' · '+done+' sur '+total+' terminés'}
+function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function getEx(id){return P[cur].ex.filter(function(e){return e.id===id})[0]}
+function snap(id){var e=getEx(id);if(!e)return;var s=[];for(var j=1;j<=e.s;j++){s.push([ld('w:'+id+':'+j),ld('r:'+id+':'+j)])}
+var h={};try{h=JSON.parse(ld('h:'+id)||'{}')}catch(x){h={}}
+var t=today();if(h.c&&h.c.d!==t)h.p=h.c;h.c={d:t,s:s};sv('h:'+id,JSON.stringify(h))}
+function histHtml(id){var h={};try{h=JSON.parse(ld('h:'+id)||'{}')}catch(x){return ''}
+var o=(h.c&&h.c.d===today())?h.p:h.c;if(!o)return '';
+var parts=o.s.map(function(a){return (a[0]||a[1])?(a[0]||'?')+' kg × '+(a[1]||'?'):''}).filter(Boolean);
+if(!parts.length)return '';
+var d=o.d.split('-');return '<p class="hist">Dernière séance ('+d[2]+'/'+d[1]+') : '+parts.join(' · ')+'</p>'}
+function all(){renderTabs();render()}
+document.getElementById('tabs').addEventListener('click',function(ev){var b=ev.target.closest('.tab');if(!b)return;go(b.getAttribute('data-k'))});
+function go(k){if(!P[k])k='a';cur=k;try{history.replaceState(null,'','#seance-'+k)}catch(e){location.hash='seance-'+k}all();window.scrollTo(0,0)}
+document.getElementById('list').addEventListener('input',function(ev){var i=ev.target;if(i.hasAttribute('data-k')){var k=i.getAttribute('data-k');sv(k,i.value);var id=k.split(':')[1];if(ld('ok:'+cur+':'+id)==='1')snap(id)}});
+document.getElementById('list').addEventListener('change',function(ev){var i=ev.target;if(i.hasAttribute('data-ok')){var k=i.getAttribute('data-ok');sv(k,i.checked?'1':'');if(i.checked)snap(k.split(':')[2]);var y=window.scrollY;render();window.scrollTo(0,y)}});
+document.getElementById('uncheck').addEventListener('click',function(){P[cur].ex.forEach(function(e){sv('ok:'+cur+':'+e.id,'')});render()});
+window.addEventListener('hashchange',function(){var m=location.hash.match(/^#seance-([abc])$/);if(m&&m[1]!==cur){cur=m[1];all()}});
+var tm=null,left=0,paused=false,tbox=document.getElementById('timer');
+function tick(){document.getElementById('tt').textContent=fmt(Math.max(left,0))}
+function stopT(){clearInterval(tm);tm=null;left=0;paused=false;tbox.classList.remove('end');document.getElementById('tl').textContent='Repos';document.getElementById('tp').textContent='Pause';tick()}
+function startT(sec){stopT();left=sec;tick();tm=setInterval(function(){if(paused)return;left--;tick();if(left<=0){clearInterval(tm);tm=null;tbox.classList.add('end');document.getElementById('tl').textContent='Go !';try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}}},1000)}
+document.getElementById('list').addEventListener('click',function(ev){var b=ev.target.closest('.rest');if(b)startT(parseInt(b.getAttribute('data-rest'),10))});
+document.getElementById('tp').addEventListener('click',function(){if(!tm)return;paused=!paused;this.textContent=paused?'Reprendre':'Pause'});
+document.getElementById('tx').addEventListener('click',stopT);
+var m0=location.hash.match(/^#seance-([abc])$/);if(m0)cur=m0[1];
+all();tick();
+</script>
+</body>
+</html>
