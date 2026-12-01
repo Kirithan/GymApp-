@@ -52,6 +52,18 @@ const server = createServer(async (req, res) => {
     return u ? json(200, userJson(u)) : json(401, { msg: 'no user' });
   }
   if (url.pathname === '/auth/v1/logout') return json(204, {});
+  if (url.pathname === '/auth/v1/settings') return json(200, { external: { email: true, google: true } });
+  if (url.pathname === '/auth/v1/authorize') {
+    // Fausse page Google : renvoie directement vers l'appli avec la session dans l'adresse (flux implicite).
+    if (url.searchParams.get('provider') !== 'google') return json(400, { msg: 'Unsupported provider' });
+    const email = 'google@example.com';
+    const u = users.get(email) ?? { id: crypto.randomUUID(), email, password: null };
+    users.set(email, u);
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const back = `${url.searchParams.get('redirect_to')}#access_token=${jwt(u)}&expires_in=3600&expires_at=${exp}&refresh_token=r-${u.id}&token_type=bearer&provider_token=g`;
+    res.writeHead(302, { Location: back });
+    return res.end();
+  }
   if (url.pathname === '/rest/v1/docs') {
     const p = userFromAuth(req);
     if (!p) return json(401, { message: 'JWT required' });
@@ -160,6 +172,25 @@ await laptop.waitForTimeout(800);
 await go(laptop, '#/historique');
 await laptop.waitForTimeout(300);
 check((await laptop.locator('.list .item').count()) === 0, 'suppression propagée');
+
+// Connexion Google (aller-retour complet)
+const g = await device('google');
+await go(g, '#/reglages');
+await g.waitForSelector('.btn.google');
+await g.click('.btn.google');
+await g.waitForSelector('text=google@example.com', { timeout: 10000 });
+check(true, 'connexion Google : retour dans l’appli, connecté');
+check(!(await g.evaluate(() => location.hash.includes('access_token'))), 'jetons retirés de l’adresse');
+
+// Lien expiré → message clair et retour aux réglages
+const exCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
+await exCtx.addInitScript((port) => localStorage.setItem('fonte:supabase', JSON.stringify({ url: `http://localhost:${port}`, key: 'cle-publique-de-test-0123456789' })), PORT);
+const ex = await exCtx.newPage();
+await ex.goto(APP + '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired');
+const seen = await ex.waitForSelector('.toast:has-text("Lien expiré")', { timeout: 8000 }).then(() => true, () => false);
+check(seen, 'lien expiré : message en français');
+await ex.waitForTimeout(300);
+check(ex.url().endsWith('#/reglages'), 'lien expiré : retour aux réglages');
 
 // Mauvais mot de passe → message en français
 const third = await device('third');

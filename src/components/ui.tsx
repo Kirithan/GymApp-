@@ -145,19 +145,28 @@ export function toast(text: string, action?: ToastReq['action'], ms = 2600) {
   pushToast?.({ id: ++toastId, text, action, ms });
 }
 
+/** Les notifications s'affichent l'une après l'autre (aucune n'en écrase une autre). */
 export function ToastHost() {
-  const [t, setT] = useState<ToastReq | null>(null);
+  const [queue, setQueue] = useState<ToastReq[]>([]);
+  const t = queue[0] ?? null;
+  const next = () => setQueue((q) => q.slice(1));
   useEffect(() => {
-    pushToast = setT;
+    pushToast = (n) =>
+      setQueue((q) => {
+        if (q.some((x) => x.text === n.text)) return q;
+        // Une notification qui attend se raccourcit pour ne pas bloquer la suivante.
+        return [...q.slice(0, 3), n];
+      });
     return () => {
       pushToast = null;
     };
   }, []);
   useEffect(() => {
     if (!t) return;
-    const h = setTimeout(() => setT(null), t.ms);
+    const ms = queue.length > 1 ? Math.min(t.ms, 2200) : t.ms;
+    const h = setTimeout(next, ms);
     return () => clearTimeout(h);
-  }, [t]);
+  }, [t?.id, queue.length > 1]);
   if (!t) return null;
   return (
     <div class="toast" role="status" key={t.id}>
@@ -166,7 +175,7 @@ export function ToastHost() {
         <button
           onClick={() => {
             t.action!.run();
-            setT(null);
+            next();
           }}
         >
           {t.action.label}

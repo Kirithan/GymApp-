@@ -56,6 +56,14 @@ writeFileSync(backupPath, JSON.stringify({ app: 'fonte', version: 1, exportedAt:
 const errors = [];
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR', colorScheme: 'light' });
+// Le vrai projet Supabase n'est pas utilisé ici : on simule ses réponses.
+const stubSupabase = (c) =>
+  c.route(/supabase\.co\//, (route) =>
+    route.request().url().includes('/auth/v1/settings')
+      ? route.fulfill({ status: 200, contentType: 'application/json', body: '{"external":{"email":true,"google":false}}' })
+      : route.fulfill({ status: 401, contentType: 'application/json', body: '{"msg":"no session"}' })
+  );
+await stubSupabase(ctx);
 const page = await ctx.newPage();
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 page.on('console', (m) => m.type() === 'error' && errors.push('console: ' + m.text()));
@@ -189,6 +197,7 @@ await shot('19-impression', true);
 // Mode sombre
 await ctx.close();
 const dark = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR', colorScheme: 'dark' });
+await stubSupabase(dark);
 const p2 = await dark.newPage();
 p2.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 await p2.goto(URL);

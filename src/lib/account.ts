@@ -2,6 +2,7 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { SUPABASE_KEY, SUPABASE_URL } from '../config';
 import { store } from './store';
 import { syncOnce, type Remote, type RemoteRow } from './sync';
+import { navigate } from './router';
 
 export interface SbConfig {
   url: string;
@@ -19,6 +20,8 @@ export interface AccountState {
   online: boolean;
   /** Arrivée via le lien « mot de passe oublié ». */
   recovery: boolean;
+  /** Connexion Google activée dans le projet Supabase. */
+  google: boolean;
 }
 
 const CFG_KEY = 'fonte:supabase';
@@ -56,7 +59,10 @@ function translate(err: unknown): Error {
     [/failed to fetch|network|load failed/i, 'Pas de connexion au serveur.'],
     [/relation .*docs.* does not exist|could not find the table/i, 'Table « docs » introuvable : exécute supabase/schema.sql dans ton projet.'],
     [/invalid api key|no api key|jwt/i, 'Clé Supabase invalide.'],
-    [/unable to validate email|invalid email/i, 'Adresse e-mail invalide.']
+    [/unable to validate email|invalid email/i, 'Adresse e-mail invalide.'],
+    [/provider is not enabled|unsupported provider/i, 'La connexion Google n’est pas activée dans Supabase.'],
+    [/otp_expired|link is invalid or has expired|expired/i, 'Lien expiré ou déjà utilisé : reconnecte-toi.'],
+    [/access_denied|cancel/i, 'Connexion annulée.']
   ];
   for (const [re, fr] of map) if (re.test(msg)) return new Error(fr);
   return new Error(msg);
@@ -102,8 +108,11 @@ class Account {
     lastSync: null,
     error: null,
     online: typeof navigator === 'undefined' ? true : navigator.onLine,
-    recovery: false
+    recovery: false,
+    google: false
   };
+  /** Messages à afficher (branché sur les notifications de l'appli). */
+  onNotice: ((msg: string) => void) | null = null;
   private listeners = new Set<() => void>();
   private client: SupabaseClient | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -148,6 +157,11 @@ class Account {
   }
 
   private async connect(cfg: SbConfig) {
+    // Retour d'une connexion Google / d'un lien reçu par mail : jetons ou erreur dans l'adresse.
+    const params = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+    const urlError = params.get('error_description') || params.get('error_code') || params.get('error');
+    const fromUrl = params.has('access_token');
+    void this.loadProviders(cfg);
     try {
       const { createClient } = await import('@supabase/supabase-js');
       this.client = createClient(cfg.url, cfg.key, {
@@ -161,9 +175,27 @@ class Account {
       this.set({ configured: true, error: null });
       const { data: s } = await this.client.auth.getSession();
       this.onSession(s.session);
+      if (urlError) {
+        this.onNotice?.(translate(new Error(urlError)).message);
+        navigate('reglages', true);
+      } else if (fromUrl && s.session) {
+        this.onNotice?.(`Connecté : ${s.session.user.email ?? 'compte'}`);
+      }
     } catch (e) {
       this.client = null;
       this.set({ configured: false, error: translate(e).message });
+    }
+  }
+
+  /** Lit les fournisseurs de connexion activés (pour n'afficher Google que s'il est prêt). */
+  private async loadProviders(cfg: SbConfig) {
+    try {
+      const r = await fetch(`${cfg.url}/auth/v1/settings`, { headers: { apikey: cfg.key } });
+      if (!r.ok) return;
+      const s = (await r.json()) as { external?: Record<string, boolean> };
+      this.set({ google: !!s.external?.google });
+    } catch {
+      /* hors ligne */
     }
   }
 
@@ -178,7 +210,7 @@ class Account {
     this.unsubAuth?.();
     this.unsubAuth = null;
     this.client = null;
-    this.set({ configured: false, userId: null, email: null, error: null });
+    this.set({ configured: false, userId: null, email: null, error: null, google: false });
     try {
       if (cfg) localStorage.setItem(CFG_KEY, JSON.stringify({ url: cfg.url.trim().replace(/\/+$/, ''), key: cfg.key.trim() }));
       else localStorage.removeItem(CFG_KEY);
@@ -200,6 +232,15 @@ class Account {
 
   async signIn(email: string, password: string) {
     const { error } = await this.need().auth.signInWithPassword({ email: email.trim(), password });
+    if (error) throw translate(error);
+  }
+
+  /** Redirige vers Google ; la session revient dans l'adresse au retour. */
+  async signInWithGoogle() {
+    const { error } = await this.need().auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: this.redirect(), queryParams: { prompt: 'select_account' } }
+    });
     if (error) throw translate(error);
   }
 

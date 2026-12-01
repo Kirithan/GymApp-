@@ -15,6 +15,7 @@ async function boot() {
   render(<App />, document.getElementById('app')!);
 
   void navigator.storage?.persist?.().catch(() => undefined);
+  account.onNotice = (msg) => toast(msg, undefined, 4000);
   void account.init();
   const n = await importLegacy(store);
   if (n) toast(`${n} séance(s) reprise(s) de l’ancien site`);

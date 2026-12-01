@@ -32,6 +32,18 @@ Installable sur téléphone (PWA), utilisable hors ligne à la salle, synchronis
 6. Dans l'appli : Réglages → Connecter Supabase → colle l'URL et la clé, puis crée ton compte.
    Pour que tous les appareils soient préconfigurés, mets plutôt ces deux valeurs dans [`src/config.ts`](src/config.ts).
 
+### Connexion avec Google (optionnel)
+
+1. [Google Cloud Console](https://console.cloud.google.com) : crée un projet, puis **Google Auth Platform → Get started** (nom de l'appli, e-mail d'assistance, audience *External*).
+2. **Clients → Create client** → *Web application* :
+   - *Authorized JavaScript origins* : `https://kirithan.github.io`
+   - *Authorized redirect URIs* : `https://<projet>.supabase.co/auth/v1/callback`
+3. **Audience** : ajoute ton adresse Gmail dans *Test users* (ou publie l'appli).
+4. Supabase → **Authentication → Sign In / Providers → Google** : active-le, colle le *Client ID* et le *Client secret*, Save.
+5. Supabase → **Authentication → URL Configuration** : *Site URL* = l'adresse de l'appli, et ajoute `https://kirithan.github.io/GymApp-/**` dans *Redirect URLs*.
+
+Le bouton « Continuer avec Google » apparaît dans Réglages dès que le fournisseur est activé.
+
 La clé publique n'est pas un secret : chaque utilisateur ne peut lire et écrire que ses propres données grâce aux règles RLS du schéma.
 
 ## Publier sur GitHub Pages
