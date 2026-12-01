@@ -392,12 +392,16 @@ function AuthForm() {
 
   return (
     <form class="card" onSubmit={submit}>
-      <button type="button" class="btn google block" disabled={busy} onClick={google}>
-        <GoogleLogo /> Continuer avec Google
-      </button>
-      <div class="or">
-        <span>ou avec ton e-mail</span>
-      </div>
+      {a.google === true && (
+        <>
+          <button type="button" class="btn google block" disabled={busy} onClick={google}>
+            <GoogleLogo /> Continuer avec Google
+          </button>
+          <div class="or">
+            <span>ou avec ton e-mail</span>
+          </div>
+        </>
+      )}
       <Segmented
         value={mode}
         options={[
