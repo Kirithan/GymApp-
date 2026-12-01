@@ -192,7 +192,7 @@ export function SettingsScreen() {
 
       <div class="section-title">À propos</div>
       <div class="list">
-        <SettingRow title="Version" sub={`Fonte ${APP_VERSION}`} />
+        <SettingRow title="Version" sub={`Fonte ${APP_VERSION} · publiée le ${new Date(__BUILD_TIME__).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`} />
         <SettingRow title="Stockage" sub={persisted === null ? 'Local (IndexedDB)' : persisted ? 'Local, protégé contre le nettoyage automatique' : 'Local (le navigateur peut le vider si l’espace manque : active la synchro)'} />
         <a class="item" href={REPO_URL} target="_blank" rel="noopener">
           <div class="grow">
@@ -364,6 +364,10 @@ function AuthForm() {
 
   const google = async () => {
     setErr(null);
+    if (a.google === false) {
+      setErr('La connexion Google n’est pas encore activée dans Supabase : Authentication → Sign In / Providers → Google.');
+      return;
+    }
     setBusy(true);
     try {
       await account.signInWithGoogle();
@@ -388,16 +392,12 @@ function AuthForm() {
 
   return (
     <form class="card" onSubmit={submit}>
-      {a.google && (
-        <>
-          <button type="button" class="btn google block" disabled={busy} onClick={google}>
-            <GoogleLogo /> Continuer avec Google
-          </button>
-          <div class="or">
-            <span>ou avec ton e-mail</span>
-          </div>
-        </>
-      )}
+      <button type="button" class="btn google block" disabled={busy} onClick={google}>
+        <GoogleLogo /> Continuer avec Google
+      </button>
+      <div class="or">
+        <span>ou avec ton e-mail</span>
+      </div>
       <Segmented
         value={mode}
         options={[

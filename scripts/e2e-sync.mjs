@@ -192,6 +192,18 @@ check(seen, 'lien expiré : message en français');
 await ex.waitForTimeout(300);
 check(ex.url().endsWith('#/reglages'), 'lien expiré : retour aux réglages');
 
+// Google pas encore activé dans le projet → message clair au lieu d'une page d'erreur
+const ng = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
+await ng.addInitScript((port) => localStorage.setItem('fonte:supabase', JSON.stringify({ url: `http://localhost:${port}`, key: 'cle-publique-de-test-0123456789' })), PORT);
+await ng.route(/\/auth\/v1\/settings/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"external":{"google":false}}' }));
+const ngp = await ng.newPage();
+await ngp.goto(APP + '#/reglages');
+await ngp.waitForSelector('.btn.google');
+await ngp.waitForTimeout(500);
+await ngp.click('.btn.google');
+await ngp.waitForSelector('form .danger');
+check((await ngp.textContent('form .danger')).includes('pas encore activée'), 'Google non activé : message clair');
+
 // Mauvais mot de passe → message en français
 const third = await device('third');
 await go(third, '#/reglages');

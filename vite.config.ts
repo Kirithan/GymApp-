@@ -7,6 +7,9 @@ export default defineConfig({
   // Chemins relatifs : l'appli fonctionne à la racine d'un domaine
   // comme dans un sous-dossier (GitHub Pages : /GymApp-/).
   base: './',
+  define: {
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString())
+  },
   plugins: [
     preact(),
     VitePWA({

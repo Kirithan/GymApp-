@@ -20,8 +20,8 @@ export interface AccountState {
   online: boolean;
   /** Arrivée via le lien « mot de passe oublié ». */
   recovery: boolean;
-  /** Connexion Google activée dans le projet Supabase. */
-  google: boolean;
+  /** Connexion Google activée dans le projet Supabase (null : pas encore vérifié). */
+  google: boolean | null;
 }
 
 const CFG_KEY = 'fonte:supabase';
@@ -109,7 +109,7 @@ class Account {
     error: null,
     online: typeof navigator === 'undefined' ? true : navigator.onLine,
     recovery: false,
-    google: false
+    google: null
   };
   /** Messages à afficher (branché sur les notifications de l'appli). */
   onNotice: ((msg: string) => void) | null = null;
@@ -210,7 +210,7 @@ class Account {
     this.unsubAuth?.();
     this.unsubAuth = null;
     this.client = null;
-    this.set({ configured: false, userId: null, email: null, error: null, google: false });
+    this.set({ configured: false, userId: null, email: null, error: null, google: null });
     try {
       if (cfg) localStorage.setItem(CFG_KEY, JSON.stringify({ url: cfg.url.trim().replace(/\/+$/, ''), key: cfg.key.trim() }));
       else localStorage.removeItem(CFG_KEY);

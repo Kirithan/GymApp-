@@ -7,5 +7,5 @@
 export const SUPABASE_URL = 'https://ycavdhmllcrbltogbgrl.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_CXwdMvXqqPnWt-DN4rzuZw_vxK5KOhk';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 export const REPO_URL = 'https://github.com/Kirithan/GymApp-';
